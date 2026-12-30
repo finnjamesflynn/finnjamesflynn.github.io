@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Penguin Roulette — Britannia Gnome Expedition</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Nostalgic Brass & Parchment HUD -->
+    <header id="hud" class="hidden">
+      <div class="hud-group hud-stage">
+        <div class="hud-badge stage-badge">
+          <span class="hud-label" id="hud-region">STOP 1/6</span>
+          <strong id="hud-stage-name">Cornwall Pier</strong>
+        </div>
+        <div class="quota-box" title="Reach this chip quota before spins run out">
+          <div class="quota-top">
+            <span class="hud-label">QUOTA</span>
+            <strong id="hud-quota-text">0 / 120</strong>
+          </div>
+          <div class="quota-bar-track">
+            <div class="quota-bar-fill" id="hud-quota-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-stats">
+        <div class="stat-pill pill-hearts" title="Penguin Hearts">
+          <span id="hud-hearts">♥♥♥</span>
+        </div>
+        <div class="stat-pill pill-spins" title="Spins remaining on this wheel">
+          <span class="stat-icon">✦</span>
+          <span id="hud-spins">5</span>
+          <small>SPINS</small>
+        </div>
+        <div class="stat-pill pill-coins" title="Spendable Gold Coins (carry across UK)">
+          <span class="stat-icon coin-dot"></span>
+          <span id="hud-coins">0</span>
+        </div>
+        <div class="stat-pill pill-gnomes" id="btn-open-album-hud" title="View collected Anime Gnomes">
+          <span class="stat-icon">▲</span>
+          <span id="hud-gnomes">0/12</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-actions">
+        <button class="brass-btn btn-sm hidden" id="btn-room-pill" title="Copy room code to invite friends">ROOM: -----</button>
+        <button class="brass-btn btn-sm" id="btn-map" title="Open UK Expedition Map">UK Map</button>
+        <button class="brass-btn btn-sm" id="btn-album" title="Anime Gnome Album">Gnomes</button>
+        <button class="brass-btn btn-sm" id="btn-rules" title="How to Play">?</button>
+        <button class="brass-btn btn-sm" id="btn-mute" title="Toggle Sound">SFX: ON</button>
+      </div>
+    </header>
+
+    <!-- Main Top-Down Canvas Arena -->
+    <main id="arena">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Floating Anime Combo / Event Toast -->
+      <div id="event-banner" class="hidden"></div>
+
+      <!-- Compact In-Game Friends Strip (Shown only during multiplayer!) -->
+      <aside id="mp-roster" class="hidden">
+        <div class="mp-roster-header">
+          <span id="mp-mode-tag">CO-OP</span>
+          <span id="mp-room-mini">-----</span>
+        </div>
+        <div id="mp-players-list"></div>
+        <div class="mp-react-bar">
+          <button class="react-btn" data-react="♥" title="Send heart">♥</button>
+          <button class="react-btn" data-react="★" title="Send star">★</button>
+          <button class="react-btn" data-react="♪" title="Send cheer">♪</button>
+          <button class="react-btn" data-react="🔥" title="Watch the flame!">🔥</button>
+        </div>
+      </aside>
+
+      <!-- Bottom Compact Roulette Betting Tray (Shown during PLAYING / SPINNING) -->
+      <section id="bet-dock" class="hidden">
+        <div class="dock-left">
+          <div class="tokens-header">
+            <span class="dock-label">BET TOKENS</span>
+            <div id="token-pips"></div>
+            <button class="mini-link-btn" id="btn-clear-bets">Clear</button>
+            <button class="mini-link-btn" id="btn-quick-bet">Auto</button>
+          </div>
+          <div class="bet-grid">
+            <button class="bet-btn bet-red" data-bet="red">RED <small>×2</small></button>
+            <button class="bet-btn bet-plum" data-bet="plum">PLUM <small>×2</small></button>
+            <button class="bet-btn bet-cream" data-bet="even">EVEN <small>×2</small></button>
+            <button class="bet-btn bet-cream" data-bet="odd">ODD <small>×2</small></button>
+            <button class="bet-btn bet-sky" data-bet="low">1–7 <small>×2</small></button>
+            <button class="bet-btn bet-sky" data-bet="high">8–14 <small>×2</small></button>
+            <button class="bet-btn bet-gold" data-bet="star">0 / ★ <small>×6</small></button>
+          </div>
+          <div class="dock-hint" id="dock-hint">Click pockets on the wheel (×8) or buttons above. Hold SPIN / Space to launch Pebble!</div>
+        </div>
+
+        <div class="dock-right">
+          <div class="bet-summary">
+            <div class="summary-row">
+              <span>WAGER</span>
+              <strong id="hud-wager">25</strong>
+            </div>
+            <div class="summary-row">
+              <span>GNOMES</span>
+              <strong id="hud-gnome-mult">+0%</strong>
+            </div>
+          </div>
+          <button id="btn-spin" class="spin-lever-btn">
+            <span class="spin-title" id="btn-spin-label">HOLD TO SPIN</span>
+            <span class="spin-sub" id="btn-spin-sub">or tap SPACE</span>
+            <span class="spin-meter" id="spin-meter"></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Active Gnome Strip Mini-Tooltips rendered dynamically -->
+      <div id="gnome-tooltip" class="hidden"></div>
+
+      <!-- Title Overlay -->
+      <div id="overlay-title" class="overlay-screen">
+        <div class="title-card">
+          <div class="title-ribbon">★ BRITANNIA ARCADE EDITION ★</div>
+          <h1 class="title-main">
+            <span class="title-top">PENGUIN</span>
+            <span class="title-bottom">ROULETTE</span>
+          </h1>
+          <p class="title-tagline">
+            Spin the spherical penguin <strong>Pebble</strong> across the United Kingdom,
+            brave the crimson dragon <strong>Ignis</strong>, and collect all <strong>12 Anime Gnomes</strong>!
+          </p>
+          <div class="title-actions">
+            <button class="brass-btn btn-hero" id="btn-start-game">PLAY SOLO</button>
+            <button class="brass-btn btn-mp" id="btn-open-lobby">PLAY WITH FRIENDS</button>
+            <button class="brass-btn btn-secondary" id="btn-title-album">GNOME ALBUM</button>
+          </div>
+          <div class="title-chips-row">
+            <span>● Spherical Penguin Physics</span>
+            <span>● Online Room Codes (2–4 Friends)</span>
+            <span>● UK Map Journey</span>
+            <span>● 12 Anime Gnomes</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive UK Map Overlay -->
+      <div id="overlay-map" class="overlay-screen hidden">
+        <div class="map-frame">
+          <div class="map-header">
+            <div>
+              <span class="hud-label">CARTOGRAPHY OF</span>
+              <h2>The United Kingdom</h2>
+            </div>
+            <div class="map-header-right">
+              <span class="map-progress" id="map-progress-text">Stop 1 of 6</span>
+              <button class="brass-btn btn-sm" id="btn-close-map">Return to Wheel</button>
+            </div>
+          </div>
+          <div class="map-canvas-wrap">
+            <canvas id="map-canvas"></canvas>
+            <div id="map-node-tooltip" class="hidden"></div>
+          </div>
+          <div class="map-legend">
+            <span><i class="dot dot-current"></i> Current Stop</span>
+            <span><i class="dot dot-next"></i> Click to Travel</span>
+            <span><i class="dot dot-done"></i> Cleared</span>
+            <span><i class="dot dot-boss"></i> Dragon Boss (Snowdonia)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage Clear: Anime Gnome Draft & Wheel Sticker Upgrade -->
+      <div id="overlay-draft" class="overlay-screen hidden">
+        <div class="draft-modal">
+          <div class="draft-ribbon" id="draft-ribbon">STAGE CLEARED!</div>
+          <h2 id="draft-title">Welcome an Anime Gnome!</h2>
+          <p class="draft-sub" id="draft-sub">Your vivid progress draws charming gnomes to your wheel. Choose one companion to recruit:</p>
+          <div class="draft-cards" id="draft-gnome-cards"></div>
+          <div class="draft-sticker-section">
+            <div class="draft-sticker-header">
+              <span>+ BONUS WHEEL UPGRADE</span>
+              <small id="draft-sticker-sub">Choose a pocket blessing for your next stop (applied automatically to the wheel!)</small>
+            </div>
+            <div class="sticker-row" id="draft-sticker-cards"></div>
+          </div>
+          <div class="draft-footer">
+            <div id="draft-mp-status" class="draft-mp-status hidden"></div>
+            <button class="brass-btn btn-hero" id="btn-draft-continue" disabled>Travel UK Map →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Persistent Anime Gnome Collection Album -->
+      <div id="overlay-album" class="overlay-screen hidden">
+        <div class="album-modal">
+          <div class="album-header">
+            <div>
+              <span class="hud-label">COLLECTIBLE PROGRESS</span>
+              <h2>Anime Gnome Album <span id="album-count">0 / 12</span></h2>
+            </div>
+            <button class="brass-btn btn-sm" id="btn-close-album">Close</button>
+          </div>
+          <div class="album-grid" id="album-grid"></div>
+        </div>
+      </div>
+
+      <!-- Rules / How to Play -->
+      <div id="overlay-rules" class="overlay-screen hidden">
+        <div class="rules-modal">
+          <div class="album-header">
+            <div>
+              <span class="hud-label">EXPEDITION GUIDE</span>
+              <h2>How to Play</h2>
+            </div>
+            <button class="brass-btn btn-sm" id="btn-close-rules">Got It!</button>
+          </div>
+          <div class="rules-list">
+            <div class="rule-item">
+              <span class="rule-num">1</span>
+              <div><strong>Place Bets on the Top-Down Wheel</strong> — Click any pocket directly (×8 payout!) or use the bottom tray (Red, Plum, Even, Odd, Low, High, Star 0/★). Each token risks your base wager; winning pays out straight into the Stage Quota!</div>
+            </div>
+            <div class="rule-item">
+              <span class="rule-num">2</span>
+              <div><strong>Launch Pebble &amp; FLAP!</strong> — Hold <code>SPIN</code> or <code>SPACE</code> to charge your spherical penguin's launch speed. Once Pebble is orbiting, tap the wheel or <code>SPACE</code> once to <strong>FLAP</strong> Pebble's tiny flippers and dodge Dragon Flames!</div>
+            </div>
+            <div class="rule-item">
+              <span class="rule-num">3</span>
+              <div><strong>Beware Ignis the Dragon</strong> — The crimson dragon watches every spin and breathes embers onto pockets. Landing on a scorching pocket costs <strong>1 Heart</strong> unless shielded by a Gnome!</div>
+            </div>
+            <div class="rule-item">
+              <span class="rule-num">4</span>
+              <div><strong>Collect Anime Gnomes &amp; Cross the UK</strong> — Clear each UK city's quota before spins run out to draft a new <strong>Anime Gnome</strong> (up to 12 collectible!) and upgrade wheel pockets, then choose your next route across Britain &amp; Northern Ireland to tame the Dragon at Mount Wyrm!</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Online Multiplayer Lobby Overlay -->
+      <div id="overlay-lobby" class="overlay-screen hidden">
+        <div class="lobby-modal">
+          <div class="album-header">
+            <div>
+              <span class="hud-label">2–4 PLAYERS · ONLINE &amp; LOCAL</span>
+              <h2>Multiplayer Room</h2>
+            </div>
+            <button class="brass-btn btn-sm" id="btn-close-lobby">Back</button>
+          </div>
+
+          <div id="lobby-setup">
+            <div class="lobby-profile-row">
+              <div class="lobby-field">
+                <label class="hud-label" for="mp-name-input">YOUR NAME</label>
+                <input id="mp-name-input" type="text" maxlength="12" placeholder="Pebble" value="Pebble" />
+              </div>
+              <div class="lobby-field">
+                <label class="hud-label">PENGUIN BALL SKIN</label>
+                <div class="skin-picker" id="mp-skin-picker"></div>
+              </div>
+            </div>
+
+            <div class="lobby-options-row">
+              <div class="lobby-toggle-group">
+                <span class="hud-label">CONNECTION</span>
+                <div class="pill-toggle">
+                  <button class="toggle-btn active" data-transport="online" id="btn-trans-online">Online (WebRTC)</button>
+                  <button class="toggle-btn" data-transport="local" id="btn-trans-local">Same-Browser Tabs</button>
+                </div>
+              </div>
+              <div class="lobby-toggle-group">
+                <span class="hud-label">MODE (HOST)</span>
+                <div class="pill-toggle">
+                  <button class="toggle-btn active" data-gmode="coop" id="btn-gmode-coop">Co-op UK</button>
+                  <button class="toggle-btn" data-gmode="versus" id="btn-gmode-versus">Versus Race</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="lobby-cards">
+              <div class="lobby-card">
+                <h3>Host a Room</h3>
+                <p>Create a 5-letter room code and invite up to 3 friends from anywhere online!</p>
+                <button class="brass-btn btn-hero" id="btn-host-room">HOST ROOM</button>
+              </div>
+              <div class="lobby-card">
+                <h3>Join a Friend</h3>
+                <p>Enter the room code your friend shared (or open their invite link).</p>
+                <div class="join-row">
+                  <input id="mp-code-input" type="text" maxlength="8" placeholder="ABCDE" autocomplete="off" />
+                  <button class="brass-btn btn-mp" id="btn-join-room">JOIN</button>
+                </div>
+              </div>
+            </div>
+            <div class="lobby-note">
+              Tip: To play over the internet, host this folder on any free static site (Netlify Drop, GitHub Pages, or Cloudflare Pages) and share the invite link! Use <strong>Same-Browser Tabs</strong> to test offline in 2 tabs.
+            </div>
+          </div>
+
+          <div id="lobby-room" class="hidden">
+            <div class="room-code-banner">
+              <div>
+                <span class="hud-label" id="lobby-conn-badge">ONLINE ROOM CODE</span>
+                <strong id="lobby-code-display">-----</strong>
+              </div>
+              <div class="room-copy-btns">
+                <button class="brass-btn btn-sm" id="btn-copy-code">Copy Code</button>
+                <button class="brass-btn btn-sm" id="btn-copy-link">Copy Invite Link</button>
+              </div>
+            </div>
+            <div class="room-mode-line" id="lobby-mode-line">Co-op UK Expedition · 1 / 4 Players</div>
+            <div class="lobby-players" id="lobby-players-grid"></div>
+            <div class="lobby-room-actions">
+              <button class="brass-btn btn-secondary" id="btn-leave-room">Leave Room</button>
+              <button class="brass-btn btn-mp hidden" id="btn-mp-ready">READY UP!</button>
+              <button class="brass-btn btn-hero hidden" id="btn-mp-start">START EXPEDITION</button>
+            </div>
+          </div>
+
+          <div id="lobby-status" class="lobby-status hidden"></div>
+        </div>
+      </div>
+
+      <!-- Victory / Game Over Modal -->
+      <div id="overlay-end" class="overlay-screen hidden">
+        <div class="end-modal">
+          <div class="draft-ribbon" id="end-ribbon">EXPEDITION COMPLETE</div>
+          <h2 id="end-title">Britannia Saved!</h2>
+          <canvas id="end-canvas" width="420" height="190"></canvas>
+          <p class="end-desc" id="end-desc"></p>
+          <div class="end-stats" id="end-stats"></div>
+          <div class="title-actions">
+            <button class="brass-btn btn-hero" id="btn-play-again">PLAY AGAIN</button>
+            <button class="brass-btn btn-secondary" id="btn-end-album">GNOME ALBUM</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Classic defer scripts so it runs identically on file:// and http:// -->
+  <script defer src="src/audio.js"></script>
+  <script defer src="src/data.js"></script>
+  <script defer src="src/net.js"></script>
+  <script defer src="src/gnomes-art.js"></script>
+  <script defer src="src/entities-art.js"></script>
+  <script defer src="src/wheel.js"></script>
+  <script defer src="src/game.js"></script>
+</body>
+</html>
